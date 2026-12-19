@@ -13,6 +13,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      version: ${{ steps.package.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,19 +25,63 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm run check
-      - name: Rebuild and verify both archives
+      - name: Rebuild and verify archives
+        id: package
         run: |
+          echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
           cp dist/checksums/SHA256SUMS.txt "$RUNNER_TEMP/sums"
           npm run build
+          cp docs/RELEASE.md dist/
           cd dist
           sha256sum --check "$RUNNER_TEMP/sums"
           unzip -t chromium/*.zip
           unzip -t firefox/*.zip
+          unzip -t source/*.zip
+          cat checksums/SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: store-packages
           path: |
             dist/*/*.zip
             dist/checksums/SHA256SUMS.txt
+            dist/RELEASE.md
           if-no-files-found: error
           retention-days: 14
+
+  draft:
+    needs: check
+    if: >-
+      github.repository == 'alissonrdf/gdrive-download-to-preview' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/master' &&
+      contains(github.event.head_commit.message, '[draft release]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Tag the checked commit and prepare an unpublished release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$VERSION"
+          gh run download "$GITHUB_RUN_ID" --name store-packages
+          sha256sum --check checksums/SHA256SUMS.txt
+          sed -E 's!  (chromium|firefox|source)/!  !' checksums/SHA256SUMS.txt > SHA256SUMS.txt
+          gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" --draft --verify-tag --target "$GITHUB_SHA" \
+            --title "Prévia de links de download para Google Drive™ $VERSION" \
+            --notes-file RELEASE.md chromium/*.zip firefox/*.zip source/*.zip SHA256SUMS.txt
+          gh api "repos/$GH_REPO/releases" > releases.json
+          jq -e --arg tag "$tag" '.[] | select(.tag_name == $tag and .draft)' releases.json > draft.json
+          jq -e '(.assets | length == 4) and all(.assets[]; .state == "uploaded")' draft.json
+          jq -r '.html_url, (.assets[] | [.name, .digest] | @tsv)' draft.json
+          for file in chromium/*.zip firefox/*.zip source/*.zip SHA256SUMS.txt; do
+            digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            jq -e --arg name "${file##*/}" --arg digest "$digest" \
+              'any(.assets[]; .name == $name and .digest == $digest)' draft.json
+          done
