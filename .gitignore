@@ -1,0 +1,12 @@
+/.local/
+/dist/
+/node_modules/
+/web-ext-artifacts/
+*.crx
+*.xpi
+*.pem
+*.key
+*.log
+.env*
+.DS_Store
+Thumbs.db

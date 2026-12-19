@@ -1,0 +1,11 @@
+{
+  "name": {
+    "message": "Vista previa de descargas para Google Drive™"
+  },
+  "description": {
+    "message": "Haz clic derecho en un enlace de descarga de Google Drive para ver el archivo en otra pestaña sin salir de la página."
+  },
+  "preview": {
+    "message": "Ver en Google Drive"
+  }
+}

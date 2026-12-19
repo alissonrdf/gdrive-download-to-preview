@@ -1,0 +1,11 @@
+{
+  "name": {
+    "message": "Prévia de links de download para Google Drive™"
+  },
+  "description": {
+    "message": "Clique com o botão direito em um link de download do Google Drive e abra a prévia em outra aba sem sair da página."
+  },
+  "preview": {
+    "message": "Visualizar no Google Drive"
+  }
+}

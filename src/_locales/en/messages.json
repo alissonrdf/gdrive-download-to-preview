@@ -1,0 +1,11 @@
+{
+  "name": {
+    "message": "Preview Download Links for Google Drive™"
+  },
+  "description": {
+    "message": "Right-click a Google Drive download link to preview the file in a new tab without leaving the page."
+  },
+  "preview": {
+    "message": "Preview in Google Drive"
+  }
+}
