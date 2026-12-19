@@ -1,19 +1,66 @@
-# Visualizar link de download do Google Drive para Firefox
+[English](README.en.md) · [Privacidade](PRIVACY.md) · [Suporte](https://github.com/alissonrdf/gdrive-download-to-preview/issues)
 
-Extensão criada para o Firefox que adiciona uma opção no menu de contexto para converter um link de download direto do Google Drive em um link de visualização e logo após o abrirá em uma nova aba.
+# Prévia de links de download para Google Drive™
 
-## Como testar?
+<img src="art/icon.svg" alt="Ícone de um olho com seta" width="72" align="right">
 
-Para testar esta extensão, clone o repositório ou baixe e descompacte o arquivo ZIP, após siga uma das seguintes opções:
+Confira um arquivo antes de baixá-lo. Clique com o botão direito em um link de download compatível e escolha **Visualizar no Google Drive**. Continue na página atual e abra a aba ao lado quando quiser ver o arquivo. O clique normal continua funcionando como antes.
 
-1. Abra o Firefox e carregue `about:debugging` na barra de endereços. Clique no botão [Load Temporary Add-on](https://developer.mozilla.org/en-US/Add-ons/WebExtensions/Temporary_Installation_in_Firefox) e selecione o arquivo `manifest.json` dentro do diretório da extensão. Aqui tem um [video](https://www.youtube.com/watch?v=cer9EUKegG4) que demonstra como fazer isso.
-2. Instale a ferramenta [web-ext](https://developer.mozilla.org/en-US/Add-ons/WebExtensions/Getting_started_with_web-ext), entre no diretório da extensão, e digite `web-ext run`. Isto irá abrir o Firefox e instalar a extensão automaticamente. Esta ferramenta lhe dá alguns recursos de desenvolvimento adicionais como a [recarga automática](https://developer.mozilla.org/en-US/Add-ons/WebExtensions/Getting_started_with_web-ext#Automatic_extension_reloading).
+**Versão 1.2.0 para computador** · Chrome 123+ · Firefox 142+ · Manifest V3
 
-Depois de instalar a extensão de forma temporária, basta clicar com o botão auxiliar do mouse em algum link de download direto do Google Drive e selecionar a opção "Visualizar link do Google Drive". Caso você não tenha nenhum link para testar, o link para download da extensão logo abaixo pode ser utilizado para testar a extensão. Recomendo clicar normalmente no link para você ver como ele funciona e após utilizar a função da extensão para ver como o link passará a se comportar.
+[Experimente em um arquivo público](docs/demo.md) · [Compatibilidade e limites](docs/testing.md) · [Novidades](CHANGELOG.md)
 
-## Já testei e agora quero instalar, como faço?
+![Comando Visualizar no Google Drive no menu do Chrome sobre o link Baixar cartilha](store/chrome-web-store/screenshots/pt-BR/1-menu.png)
 
-Para instalar, basta baixar a extensão [aqui](https://drive.google.com/uc?id=1D9swQZUd2ENQlmFzmP1rpsmHXRxIha50&export=download) e abrir com o Firefox, ou instalar direto do [Firefox Add-ons](https://addons.mozilla.org/pt-BR/firefox/addon/gdrive-download-to-preview/).
+| A página continua ativa | Menu e abas em detalhe |
+| --- | --- |
+| ![Segunda aba em segundo plano no Firefox](store/firefox-addons/screenshots/pt-BR/2-tabs.png) | ![Comando e aba da prévia no Firefox](store/firefox-addons/screenshots/pt-BR/3-detail.png) |
 
----
-Parte deste README foi baseado no README do [webextensions-examples](https://github.com/mdn/webextensions-examples).
+A página de exemplo foi criada para a demonstração. A cartilha pública [Bora brincar no Mangal?](https://educacao.cemaden.gov.br/midiateca/bora-brincar-no-mangal/) é do Projeto Mangues da Amazônia.
+
+## Links aceitos
+
+| Endereço HTTPS | Uso |
+| --- | --- |
+| `drive.google.com/uc?id=ID&export=download` | Os parâmetros podem vir em outra ordem. |
+| `drive.google.com/uc?id=ID` | O modo de download pode ser omitido. |
+| `drive.usercontent.google.com/download?id=ID` | Aceita a chave de compartilhamento do arquivo. |
+| `drive.google.com/open?id=ID` | Use para arquivos. O endereço não revela se o item é uma pasta. |
+
+Também são aceitos caminhos com índice de conta como `/u/0/uc`, `/u/1/download` e `/u/0/open` nos respectivos domínios. O Drive escolhe a conta conforme a sessão do navegador.
+
+```text
+https://drive.google.com/uc?export=download&id=Exemplo_9&resourcekey=0-Ab
+→ https://drive.google.com/file/d/Exemplo_9/view?resourcekey=0-Ab
+```
+
+O menu filtra o domínio, o caminho e a presença do parâmetro. A verificação final ocorre no clique. Um ID vazio, inválido ou duplicado não abre uma aba. Links explícitos de pastas, prévias já abertas e outros sites ficam de fora. O Google decide se o arquivo pode ser exibido e pode solicitar login.
+
+## Instalar ou testar
+
+A [ficha do Firefox Add-ons](https://addons.mozilla.org/pt-BR/firefox/addon/gdrive-download-to-preview/) pode oferecer uma versão anterior. Os ZIPs 1.2.0 são pacotes de envio sem assinatura. A disponibilidade da atualização depende das lojas.
+
+Para testar a partir desta cópia, siga os comandos abaixo. Use um perfil de teste separado.
+
+- **Chrome** — em `chrome://extensions`, ative o modo de desenvolvedor, escolha **Carregar sem compactação** e selecione `dist/chromium/unpacked`.
+- **Firefox** — em `about:debugging#/runtime/this-firefox`, escolha **Carregar extensão temporária** e selecione `dist/firefox/unpacked/manifest.json`. A instalação termina ao reiniciar.
+- **Edge, Brave, Opera e Vivaldi** — use o pacote Chromium. Confira os [testes por navegador](docs/testing.md) antes de contar com a compatibilidade.
+
+## Permissão e privacidade
+
+A única permissão de API, `contextMenus`, cria o comando e fornece o endereço selecionado. A conversão é local. Ao usar o comando, o navegador envia o ID e a chave de compartilhamento, se houver, ao Drive. O Firefox informa essa transmissão com `websiteContent`. A extensão não guarda links, não consulta histórico ou cookies e não usa telemetria, anúncios nem servidores próprios. Leia a [política de privacidade](PRIVACY.md).
+
+## Desenvolvimento
+
+Use Node.js 24 LTS e npm 11. Na raiz do projeto, execute
+
+```sh
+npm ci --ignore-scripts
+npm run check
+```
+
+`npm test` executa os testes. `npm run build` gera os dois pacotes e o ZIP de fontes em `dist/`. O comando completo também verifica a formatação, executa ESLint e valida o Firefox com web-ext. Os hashes ficam em `dist/checksums/SHA256SUMS.txt`.
+
+[Guia técnico e empacotamento](docs/development.md) · [Build em inglês](BUILD.md) · [Contribuir](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Histórico](docs/history.md) · [Materiais das lojas](store/README.md)
+
+[Mozilla Public License 2.0](LICENSE.md). Projeto independente, sem afiliação com o Google. Google Drive é uma marca da Google LLC.
