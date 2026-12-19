@@ -4,8 +4,18 @@ const endpoints = [
   "https://drive.google.com/open",
 ];
 
-// Match patterns include the query string. Its semantics are checked on click.
-export const targets = endpoints.map((endpoint) => endpoint + "?*");
+// Match only whole parameter names, including percent-encoded spellings of "id".
+// The browser's "*" cannot enforce digits, unique parameters or a nonempty value.
+const idNames = ["id", "%69d", "i%64", "%69%64"];
+export const targets = endpoints.flatMap((endpoint) => {
+  const { origin, pathname } = new URL(endpoint);
+  return [endpoint, origin + "/u/*" + pathname].flatMap((route) =>
+    idNames.flatMap((name) => [
+      route + "?" + name + "=*",
+      route + "?*&" + name + "=*",
+    ]),
+  );
+});
 
 const token = /^[A-Za-z0-9_-]+$/;
 
@@ -22,8 +32,9 @@ export function previewUrl(link) {
   } catch {
     return null;
   }
-  if (raw[1] !== url.pathname || !endpoints.includes(url.origin + url.pathname))
-    return null;
+  if (raw[1] !== url.pathname) return null;
+  const path = url.pathname.replace(/^\/u\/[0-9]+\//, "/");
+  if (!endpoints.includes(url.origin + path)) return null;
 
   const params = url.searchParams;
   const ids = params.getAll("id");

@@ -70,11 +70,24 @@ for (const firefox of [true, false]) {
         assert.equal(items[0].title, "Localized");
         assert.equal(items[0].id, valid.menuItemId);
         assert.deepEqual(items[0].contexts, ["link"]);
-        assert.deepEqual(items[0].targetUrlPatterns, [
-          "https://drive.google.com/uc?*",
-          "https://drive.usercontent.google.com/download?*",
-          "https://drive.google.com/open?*",
-        ]);
+        const patterns = items[0].targetUrlPatterns;
+        assert.ok(patterns.includes("https://drive.google.com/uc?id=*"));
+        assert.ok(
+          patterns.includes("https://drive.google.com/u/*/open?*&id=*"),
+        );
+        assert.ok(
+          patterns.includes(
+            "https://drive.usercontent.google.com/download?%69%64=*",
+          ),
+        );
+        assert.ok(
+          patterns.every((p) =>
+            /^https:\/\/drive\.(?:usercontent\.)?google\.com\/(?:u\/\*\/)?(?:uc|open|download)\?(?:\*&)?(?:i|%69)(?:d|%64)=\*$/.test(
+              p,
+            ),
+          ),
+        );
+        assert.equal(new Set(patterns).size, patterns.length);
         assert.deepEqual(
           items[0].icons,
           firefox ? { 16: "icons/16.png", 32: "icons/32.png" } : undefined,
